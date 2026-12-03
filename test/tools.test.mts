@@ -81,6 +81,11 @@ for (const [tool, args, argName] of [
   ["delete_workout", { workout_id: "../../activity-service/activity/1" }, "workout_id"],
   ["get_activity_splits", { activity_id: "../../userprofile-service/socialProfile" }, "activity_id"],
   ["get_activity_exercise_sets", { activity_id: "../../userprofile-service/socialProfile" }, "activity_id"],
+  ["push_workout_to_device", {}, "workout_id"],
+  ["push_workout_to_device", { workout_id: "../../device-service/deviceservice/mylastused" }, "workout_id"],
+  ["push_workout_to_device", { workout_id: "0" }, "workout_id"],
+  // Mayor que 2^53: sin la guarda, metaDataId se redondearia y se enviaria otro entreno.
+  ["push_workout_to_device", { workout_id: "9007199254740993" }, "workout_id"],
 ] as [string, Record<string, unknown>, string][]) {
   calls.length = 0;
   kvEvents.length = 0;

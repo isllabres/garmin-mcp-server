@@ -64,7 +64,7 @@ const rpc = async (env: unknown, body: unknown) => {
   check("T1 ping sin sesion: HTTP 200", ping.status, 200);
   check("T1 ping sin sesion: result {}", isDeepStrictEqual(ping.body.result, {}), true);
   check("T1 tools/list sin sesion: HTTP 200", list.status, 200);
-  check("T1 tools/list sin sesion: 14 herramientas", list.body.result?.tools?.length, 14);
+  check("T1 tools/list sin sesion: 15 herramientas", list.body.result?.tools?.length, 15);
   check("T1 ni KV ni fetch", events.length, 0);
 }
 

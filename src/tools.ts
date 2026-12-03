@@ -165,6 +165,20 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "push_workout_to_device",
+    description: "Envia al reloj del usuario un entreno ya creado.",
+    inputSchema: obj({
+      workout_id: { type: "string", description: "workoutId del entreno (el que devuelve upload_workout)" },
+    }, ["workout_id"]),
+    handler: async (_t, a) => {
+      // El id va a la URL y, como numero, al payload: idArg y ademas un entero seguro,
+      // o metaDataId se redondearia y se enviaria otro entreno.
+      const wid = Number(idArg(a.workout_id, "workout_id"));
+      if (!Number.isSafeInteger(wid)) throw invalid("workout_id", "debe ser un entero positivo menor que 2^53");
+      throw new Error("no implementado");
+    },
+  },
+  {
     name: "get_scheduled_workouts",
     description:
       "Entrenos programados de un mes. OJO: Garmin usa meses 0-11, la " +
