@@ -62,7 +62,7 @@ The data endpoints and user agents come from [garth](https://github.com/matin/ga
 
 ## Tool endpoints
 
-Tool descriptions are written in Spanish because the model reads them. Each tool calls one Garmin endpoint:
+Tool descriptions are written in Spanish because the model reads them. Each tool calls one Garmin endpoint, except `push_workout_to_device`, which makes three calls in order:
 
 | Tool | Garmin endpoint |
 |---|---|
@@ -77,6 +77,7 @@ Tool descriptions are written in Spanish because the model reads them. Each tool
 | `get_activity_exercise_sets` | `GET /activity-service/activity/{id}/exerciseSets` |
 | `upload_workout` | `POST /workout-service/workout` |
 | `schedule_workout` | `POST /workout-service/schedule/{id}` with body `{"date": …}` |
+| `push_workout_to_device` | `GET /workout-service/workout/{id}` (name), `GET /device-service/deviceservice/mylastused` (watch), then one `POST /device-service/devicemessage/messages` with python-garminconnect 0.3.17's payload; never retried |
 | `get_scheduled_workouts` | `GET /calendar-service/year/{year}/month/{month - 1}` |
 | `delete_workout` | `DELETE /workout-service/workout/{id}` |
 | `get_user_settings` | `GET /userprofile-service/userprofile/user-settings` |
@@ -107,6 +108,7 @@ test/validate.test.mts        Validation rules: format, calendar, sign, range an
 test/tools.test.mts           Tool requests: invalid arguments never reach fetch; valid ones build today's URLs
 test/jsonrpc.test.mts         JSON-RPC framing: messages that are not objects and the empty batch get -32600
 test/activity-tools.test.mts  Activity detail tools: registration, schema, endpoints, descriptions, invalid ids
+test/push-workout.test.mts    Push to the watch: call order, exact payload, guards before the POST; delete_workout's description
 test/auth.test.mts            Bearer check: correct token, comparator decides, wrong length, missing header or secret
 test/kv-session.test.mts      Request path: KV session read per call, no refresh, no-session and expired isError
 test/cron.test.mts            Cron: refresh request, rotated tokens stored first, 12 h threshold, failures, no secrets
@@ -126,6 +128,7 @@ Tests are standalone Node scripts in `test/`, and none of them touches the netwo
 - `test/tools.test.mts` runs the tool handlers against a recording `fetch` stub and an in-memory KV holding a valid session. Invalid arguments must fail before any `fetch` or KV read, including `displayName()`. Valid arguments must build exactly today's method, URL and body. It also sends a `tools/call` through `src/index.ts` with an empty KV and checks that a validation failure comes back as its own `isError`, not the no-session one.
 - `test/jsonrpc.test.mts` sends raw bodies to the Worker's `fetch` handler. The global `fetch` is replaced by a stub that throws, so nothing reaches the network. A single message that is not an object (`null`, a number, a string, a boolean) and an empty batch must get HTTP `200` with `-32600` and `id: null`. In a batch, each such item, including `null` and a nested array, gets its own `-32600` entry, and a batch made only of notifications still gets `202` with no body.
 - `test/activity-tools.test.mts` covers `get_activity_splits` and `get_activity_exercise_sets`. Both must be registered with the same required `activity_id` schema as `get_activity`, and send exactly one `GET` to `/splits` or `/exerciseSets`, returning Garmin's JSON unchanged. `get_activity`'s description must not promise laps or sets and must name both tools, and the three descriptions must have no diacritics. Through `tools/call`, an invalid `activity_id` must give the same `isError` text as `get_activity`, with no `fetch` at all.
+- `test/push-workout.test.mts` covers `push_workout_to_device`. It takes only a required `workout_id`, validated as a positive safe integer before any read. A valid id makes exactly three calls in order (workout, `mylastused`, one `POST`) with python-garminconnect 0.3.17's payload, and leading zeros are normalized. An unknown workout fails after one call; a workout without a name or an invalid `userDeviceId` fails with a fixed message and no `POST`; a failed `POST` is sent once. It also pins `delete_workout`'s description, which says Garmin removes the workout from the watch at the next sync, and its unchanged schema.
 - `test/auth.test.mts` checks `isAuthorized` with `node:crypto`'s `timingSafeEqual` injected as the comparator. The correct token is accepted; a stub comparator decides the verdict, so a return to `===` fails; a wrong token of any length, including a multibyte one, is rejected without throwing; and a missing header or a missing or empty `UPSTREAM_TOKEN` is rejected. The Workers primitive itself is checked only by `npm run typecheck` and a manual `wrangler dev` run.
 - `test/kv-session.test.mts` drives `worker.fetch` with an in-memory KV. `initialize`, `ping` and `tools/list` must read neither KV nor the network. `tools/call` must send the KV access token as Bearer with today's headers, re-read KV on every call, and never refresh or write. A missing, malformed or expired session must give the exact `isError` text without calling Garmin and without leaking the stored value.
 - `test/cron.test.mts` drives `worker.scheduled`. It checks:

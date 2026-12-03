@@ -165,6 +165,58 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "push_workout_to_device",
+    description:
+      "Envia al reloj del usuario un entreno ya creado, por su workoutId (el que " +
+      "devuelve upload_workout). Va al ultimo reloj usado de la cuenta y llega en su " +
+      "proxima sincronizacion, no al instante. Usalo cuando el usuario pida tener el " +
+      "entreno en el reloj. Justo despues de crear o programar un entreno, ofrecele " +
+      "enviarlo y envialo solo si acepta: crear o programar no basta para enviarlo.",
+    inputSchema: obj({
+      workout_id: { type: "string", description: "workoutId del entreno (el que devuelve upload_workout)" },
+    }, ["workout_id"]),
+    // python-garminconnect 0.3.17: push_workout_to_device (l.3802), get_device_last_used
+    // (l.2579). Aqui se lee el entreno antes que el reloj (la libreria lo hace al reves):
+    // un entreno que no existe falla tras una sola llamada. El nombre se lee con
+    // connectapi, sin pasar por ninguna herramienta. El POST se envia una vez y nunca
+    // se reintenta: repetirlo duplicaria el envio.
+    handler: async (t, a) => {
+      // El id va a la URL y, como numero, al payload: idArg y ademas un entero seguro,
+      // o metaDataId se redondearia y se enviaria otro entreno.
+      const wid = Number(idArg(a.workout_id, "workout_id"));
+      if (!Number.isSafeInteger(wid)) throw invalid("workout_id", "debe ser un entero positivo menor que 2^53");
+
+      const w = (await connectapi(t, `/workout-service/workout/${wid}`)) as { workoutName?: unknown };
+      if (typeof w?.workoutName !== "string" || !w.workoutName) {
+        throw new Error(`Garmin no devolvio el nombre (workoutName) del entreno ${wid}: no se envia al reloj`);
+      }
+
+      // El reloj es siempre el ultimo usado: el usuario tiene uno. Como int() en la libreria,
+      // se acepta un numero o una cadena de digitos, y se envia como numero.
+      const last = (await connectapi(t, `/device-service/deviceservice/mylastused`)) as { userDeviceId?: unknown };
+      const raw = last?.userDeviceId;
+      const deviceId = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
+      if (!Number.isSafeInteger(deviceId) || deviceId <= 0) {
+        throw new Error("Garmin no devolvio el reloj del usuario (userDeviceId en mylastused): " +
+          "sincroniza el reloj con Garmin Connect y vuelve a intentarlo");
+      }
+
+      return connectapi(t, `/device-service/devicemessage/messages`, {
+        method: "POST",
+        body: [{
+          deviceId,
+          messageUrl: `workout-service/workout/FIT/${wid}`,
+          messageType: "workouts",
+          groupName: null,
+          messageName: w.workoutName,
+          priority: 1,
+          fileType: "FIT",
+          metaDataId: wid,
+        }],
+      });
+    },
+  },
+  {
     name: "get_scheduled_workouts",
     description:
       "Entrenos programados de un mes. OJO: Garmin usa meses 0-11, la " +
@@ -180,7 +232,10 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "delete_workout",
-    description: "Borra un entreno de Garmin Connect.",
+    description:
+      "Borra un entreno de Garmin Connect. Al borrarlo, Garmin tambien lo quita del " +
+      "reloj en la siguiente sincronizacion: es la unica forma de quitar del reloj un " +
+      "entreno enviado con push_workout_to_device.",
     inputSchema: obj({ workout_id: { type: "string" } }, ["workout_id"]),
     handler: async (t, a) => {
       const id = idArg(a.workout_id, "workout_id");
