@@ -91,7 +91,7 @@ curl -s -X POST https://garmin-mcp-server.<tu-subdominio>.workers.dev \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-## Las 14 herramientas
+## Las 15 herramientas
 
 | Herramienta | Para qué |
 |---|---|
@@ -105,8 +105,9 @@ curl -s -X POST https://garmin-mcp-server.<tu-subdominio>.workers.dev \
 | `get_activity_exercise_sets` | Series de una sesión de fuerza |
 | `upload_workout` | Crear entreno — **admite kg** (`weightValue`) |
 | `schedule_workout` | Ponerlo en el calendario |
+| `push_workout_to_device` | Enviarlo al reloj (llega en la próxima sincronización) |
 | `get_scheduled_workouts` | Ver el mes |
-| `delete_workout` | Borrar |
+| `delete_workout` | Borrar; Garmin lo quita también del reloj al sincronizar |
 | `get_user_settings` | FTP y zonas |
 
 ## Mantenimiento

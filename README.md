@@ -1,6 +1,6 @@
 # garmin-mcp-server
 
-An [MCP](https://modelcontextprotocol.io) server that gives Claude, or any MCP client, access to a Garmin Connect account through 14 tools: recovery data (sleep, HRV, training readiness, Body Battery, stress), activities, and workouts. It runs as a single Cloudflare Worker on the free tier, with no runtime dependencies.
+An [MCP](https://modelcontextprotocol.io) server that gives Claude, or any MCP client, access to a Garmin Connect account through 15 tools: recovery data (sleep, HRV, training readiness, Body Battery, stress), activities, and workouts. It runs as a single Cloudflare Worker on the free tier, with no runtime dependencies.
 
 > **Unofficial API.** The server relies on the Garmin Connect app's private endpoints, which can change without notice. Garmin may suspend accounts that use them. Use at your own risk.
 
@@ -21,8 +21,9 @@ Dates are `YYYY-MM-DD`. Tools return Garmin's JSON unchanged.
 | `get_activity_exercise_sets` | `activity_id` | Sets of one strength session: exercise, reps, weight |
 | `upload_workout` | `workout` (Garmin workout DTO) | Creates a workout; returns `workoutId` |
 | `schedule_workout` | `workout_id`, `date` | Adds a workout to the calendar |
+| `push_workout_to_device` | `workout_id` | Sends a workout to the user's last-used watch; it arrives at the next sync |
 | `get_scheduled_workouts` | `year`, `month` (1–12) | Calendar items for a month |
-| `delete_workout` | `workout_id` | Deletes a workout |
+| `delete_workout` | `workout_id` | Deletes a workout; Garmin also removes it from the watch at the next sync |
 | `get_user_settings` | none | FTP, power and HR zones, weight, thresholds |
 
 - To set strength loads in kilograms, use `upload_workout` and add `weightValue` and `weightUnit: {"unitId": 8, "unitKey": "kilogram", "factor": 1000}` to each step.
