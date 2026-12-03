@@ -166,7 +166,12 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "push_workout_to_device",
-    description: "Envia al reloj del usuario un entreno ya creado.",
+    description:
+      "Envia al reloj del usuario un entreno ya creado, por su workoutId (el que " +
+      "devuelve upload_workout). Va al ultimo reloj usado de la cuenta y llega en su " +
+      "proxima sincronizacion, no al instante. Usalo cuando el usuario pida tener el " +
+      "entreno en el reloj. Justo despues de crear o programar un entreno, ofrecele " +
+      "enviarlo y envialo solo si acepta: crear o programar no basta para enviarlo.",
     inputSchema: obj({
       workout_id: { type: "string", description: "workoutId del entreno (el que devuelve upload_workout)" },
     }, ["workout_id"]),
@@ -227,7 +232,10 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "delete_workout",
-    description: "Borra un entreno de Garmin Connect.",
+    description:
+      "Borra un entreno de Garmin Connect. Al borrarlo, Garmin tambien lo quita del " +
+      "reloj en la siguiente sincronizacion: es la unica forma de quitar del reloj un " +
+      "entreno enviado con push_workout_to_device.",
     inputSchema: obj({ workout_id: { type: "string" } }, ["workout_id"]),
     handler: async (t, a) => {
       const id = idArg(a.workout_id, "workout_id");

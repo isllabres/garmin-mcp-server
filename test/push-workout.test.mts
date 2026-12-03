@@ -187,5 +187,28 @@ for (const [label, reply] of [
   }
 }
 
+const DIACRITICS = /[áéíóúüñÁÉÍÓÚÜÑ¿¡]/;
+
+// --- W10 should_describe_push_in_spanish_without_diacritics_as_sending_to_the_users_watch_on_request ---
+{
+  const d = TOOL_MAP.get("push_workout_to_device")!.description;
+  check("W10 push: sin diacriticos", DIACRITICS.test(d), false);
+  for (const s of ["reloj", "sincroniz", "upload_workout", "ofrec"]) check(`W10 push: menciona "${s}"`, d.includes(s), true);
+  check("W10 push: no menciona argumentos que no existen", d.includes("device_id") || d.includes("get_devices"), false);
+  check("W10 upload_workout existe", TOOL_MAP.has("upload_workout"), true);
+}
+
+// --- W11 should_describe_delete_workout_as_also_removing_the_workout_from_the_watch_at_the_next_sync ---
+// Promesa sin verificar: si la comprobacion V4 tras desplegar falla, este test pasa a
+// exigir el texto alternativo (PF2-alt de la spec del issue #31).
+{
+  const t = TOOL_MAP.get("delete_workout")!;
+  check("W11 delete_workout: empieza igual que antes", t.description.startsWith("Borra un entreno de Garmin Connect."), true);
+  for (const s of ["reloj", "sincroniz", "push_workout_to_device"]) check(`W11 delete_workout: menciona "${s}"`, t.description.includes(s), true);
+  check("W11 delete_workout: sin diacriticos", DIACRITICS.test(t.description), false);
+  check("W11 delete_workout: esquema sin cambios", JSON.stringify(t.inputSchema),
+    '{"type":"object","properties":{"workout_id":{"type":"string"}},"required":["workout_id"]}');
+}
+
 console.log(fail ? `\n${fail} FALLO(S)` : "\nTodo correcto.");
 process.exit(fail ? 1 : 0);
